@@ -1,0 +1,1 @@
+'use strict';const test=require('node:test');const assert=require('node:assert/strict');const {preview}=require('../src/demo-preview');test('simulation sans ecriture et dedoublonnage de 3 rendez-vous',()=>{const r=preview();assert.equal(r.added,3);assert.equal(r.updated,3);assert.equal(r.patients,3)});

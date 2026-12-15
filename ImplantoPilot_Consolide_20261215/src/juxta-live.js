@@ -1,0 +1,8 @@
+'use strict';
+const ORIGIN='https://adental-holding-ods.juxta.cloud';
+const PATH='/api/Grv/Event/ReadAll';
+function isAllowed(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='adental-holding-ods.juxta.cloud'}catch{return false}}
+function parisOffset(day){const d=new Date(day+'T12:00:00Z');if(Number.isNaN(d.getTime()))throw Error('Date invalide');const hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(d);return Number(hour)===14?'+02:00':'+01:00'}
+function payload(day,user=1362){if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isSafeInteger(user)||user<1)throw Error('Parametres invalides');const instant=day+'T00:00:00'+parisOffset(day);return {from:instant,to:instant,users:[user],multiCentre:'True',otfConnexion:'81',otfAscendante:'81, 2',blocageDblClicProspect:'True'}}
+async function readFromAuthenticatedWindow(win,day){if(!isAllowed(win.webContents.getURL()))throw Error('Ouvrir une session Juxta dans la fenetre dediee');const body=payload(day);const script=`(async()=>{const r=await fetch(${JSON.stringify(PATH)},{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json; charset=UTF-8','Accept':'application/json','X-Requested-With':'XMLHttpRequest'},body:${JSON.stringify(JSON.stringify(body))}});if(!r.ok)throw Error('Juxta HTTP '+r.status);const t=await r.text();if(t.length>5000000)throw Error('Reponse trop volumineuse');return JSON.parse(t)})()`;return win.webContents.executeJavaScript(script,true)}
+module.exports={ORIGIN,PATH,isAllowed,parisOffset,payload,readFromAuthenticatedWindow};

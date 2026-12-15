@@ -1,0 +1,1 @@
+'use strict';const test=require('node:test');const assert=require('node:assert/strict');const {check}=require('../src/demo-check');test('trois rendez-vous fictifs, centres et identifiants distincts',()=>{const r=check();assert.equal(r.count,3);assert.equal(r.centers,3);assert.equal(r.names.length,3)});

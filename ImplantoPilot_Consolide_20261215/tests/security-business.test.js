@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {DatabaseSync}=require('node:sqlite'),b=require('../src/business');
+function fixture(){const db=new DatabaseSync(':memory:');db.exec("CREATE TABLE patients(id TEXT PRIMARY KEY,name TEXT);CREATE TABLE appointments(id TEXT PRIMARY KEY,patient_id TEXT,date TEXT,status TEXT);INSERT INTO patients VALUES('p1','Fictif A'),('p2','Fictif B')");b.init(db);return db}
+test('interdit le transfert silencieux de ligne de devis ou implant entre patients',()=>{const db=fixture();const implant=b.saveImplant(db,{patient_id:'p1',site:'36',status:'Prévu'});const quote=b.saveQuoteLine(db,{patient_id:'p1',label:'Test',quantity:1,unit_price:50,quote_status:'Proposé'});assert.throws(()=>b.saveImplant(db,{id:implant,patient_id:'p2',site:'46',status:'Prévu'}));assert.throws(()=>b.saveQuoteLine(db,{id:quote,patient_id:'p2',label:'Autre',quantity:1,unit_price:60,quote_status:'Proposé'}));assert.equal(b.list(db).implants[0].patient_id,'p1');db.close()});
+test('dates invalides rejetées et quantités bornées',()=>{const db=fixture();assert.throws(()=>b.saveImplant(db,{patient_id:'p1',site:'36',status:'Prévu',placed_on:'2026-02-30'}));assert.throws(()=>b.saveQuoteLine(db,{patient_id:'p1',label:'Test',quantity:0,unit_price:50,quote_status:'Proposé'}));db.close()});

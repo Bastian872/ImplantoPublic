@@ -1,0 +1,121 @@
+'use strict';
+const {app,BrowserWindow,ipcMain,dialog}=require('electron');
+const {backupDatabase,verifyBackup,extractBackup}=require('./backup-service');
+const path=require('node:path');
+const fs=require('node:fs');
+const crypto=require('node:crypto');
+const Database=require('better-sqlite3');
+const {seed}=require('./data');
+const {createAccessControl}=require('./access-control');
+const {calculateAlerts}=require('./alerts');
+const {openEncryptedDatabase}=require('./encrypted-database');
+const {encrypt,decrypt}=require('./secure-vault');
+const {restoreEncryptedBackup}=require('./restore-vault');
+const clinical=require('./clinical');
+const business=require('./business');
+const {followupAlerts}=require('./followup-alerts');
+let db,access,vault,secureDir,juxtaWindow;
+const centers=['Villeurbanne','Lyon Lumières','Lyon Gambetta'];
+function openVault(password){
+ if(db)throw Error('Base déjà ouverte');
+ const file=path.join(secureDir,'demo-encrypted.ipv');
+ if(fs.existsSync(path.join(secureDir,'demo.sqlite')))throw Error('Ancienne base en clair détectée : migration manuelle requise, ouverture refusée');
+ 
+  /* IMPLANTOPILOT_RECOVERY_V1 */
+
+  try {
+    vault = openEncryptedDatabase(Database, file, password);
+    db = vault.db;
+  } catch (openError) {
+
+    let message =
+      'Impossible d ouvrir le coffre chiffre. ' +
+      'Aucune restauration automatique effectuee.';
+
+    try {
+      const { inspectRecovery } =
+        require('./recovery-check');
+
+      const copies = inspectRecovery(file, password);
+
+      const validCopies = copies.filter(
+        item => item.present && item.valid
+      );
+
+      if (validCopies.length > 0) {
+        message +=
+          ' ' + validCopies.length +
+          ' copie(s) chiffree(s) valide(s) detectee(s).' +
+          ' Une restauration manuelle avec confirmation' +
+          ' sera necessaire.';
+      } else {
+        message +=
+          ' Aucune copie valide detectee avec ce mot de passe.';
+      }
+
+    } catch (diagnosticError) {
+      message +=
+        ' Diagnostic indisponible.' +
+        ' Conservez tous les fichiers existants.';
+    }
+
+    dialog.showMessageBoxSync({
+      type: 'warning',
+      title: 'ImplantoPilot - Recuperation',
+      message: message,
+      buttons: ['Fermer'],
+      noLink: true
+    });
+
+    throw openError;
+  }
+  
+ try{
+db.exec(`CREATE TABLE IF NOT EXISTS patients(id TEXT PRIMARY KEY,name TEXT NOT NULL,center TEXT NOT NULL,phone TEXT DEFAULT '',stage TEXT DEFAULT 'Consultation',consultation TEXT DEFAULT '',quote REAL DEFAULT 0,implant_date TEXT DEFAULT '',admin_date TEXT DEFAULT '',prosthesis_date TEXT DEFAULT '',note TEXT DEFAULT '');CREATE TABLE IF NOT EXISTS appointments(id TEXT PRIMARY KEY,patient_id TEXT NOT NULL REFERENCES patients(id),date TEXT NOT NULL,time TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Prévu');CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(date);`);db.exec("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+ clinical.initialize(db);business.init(db);seed(db);vault.persist();
+ }catch(error){db.close();db=undefined;vault=undefined;throw error}
+}
+function closeVault(){if(vault){vault.close();vault=undefined;db=undefined}}
+function init(){
+ secureDir=path.join(app.getPath('userData'),'DEMONSTRATION_UNIQUEMENT');
+ fs.mkdirSync(secureDir,{recursive:true});
+ const config=path.join(secureDir,'access.json');
+ access=createAccessControl(()=>fs.existsSync(config)?JSON.parse(fs.readFileSync(config,'utf8')):null,v=>fs.writeFileSync(config,JSON.stringify(v),{flag:'wx',mode:0o600}));
+}
+
+function state(){const patients=db.prepare('SELECT * FROM patients ORDER BY name').all(),appointments=db.prepare('SELECT a.*,p.name,p.center FROM appointments a JOIN patients p ON p.id=a.patient_id ORDER BY date,time').all();const today=new Date().toLocaleDateString('en-CA');const events=clinical.listEvents(db),extra=business.list(db);return {patients,appointments,clinicalEvents:events,...extra,alerts:[...followupAlerts(patients,appointments,events,today),...clinical.clinicalAlerts(patients,events,today),...business.missedAlerts(appointments,extra.missedReviews,today)],centers,today,demo:true}}
+function cleanText(x,max=500){return String(x??'').trim().slice(0,max)}
+function validDate(x){return x===''||/^\d{4}-\d{2}-\d{2}$/.test(x)}
+function register(){
+ ipcMain.handle('auth:status',()=>access.status());
+ ipcMain.handle('auth:setup',(_,password)=>{access.setup(password);try{openVault(password)}catch(error){access.lock();throw error}return true});
+ ipcMain.handle('auth:unlock',(_,password)=>{const ok=access.unlock(password);if(ok){try{openVault(password)}catch(error){access.lock();throw error}}return ok});
+ ipcMain.handle('auth:lock',()=>{closeVault();access.lock();return access.status()});
+ ipcMain.handle('backup:extract',async(_,password)=>{
+  access.requireAccess();
+  if(typeof password!=='string'||password.length<12)throw Error('Mot de passe requis');
+  // Verify the password against the current vault before closing it.
+  const current=path.join(secureDir,'demo-encrypted.ipv');
+  if(!fs.existsSync(current))throw Error('Coffre actif absent');
+  decrypt(fs.readFileSync(current),password);
+  const chosen=await dialog.showOpenDialog({title:'Restaurer une sauvegarde chiffrée de démonstration',properties:['openFile'],filters:[{name:'Sauvegarde chiffrée',extensions:['ipv']}]});
+  if(chosen.canceled||!chosen.filePaths.length)return {canceled:true};
+  if(path.resolve(chosen.filePaths[0])===path.resolve(current))throw Error('Choisissez une sauvegarde différente');
+  // Validate the candidate before changing the active database.
+  const bytes=decrypt(fs.readFileSync(chosen.filePaths[0]),password);
+  if(!bytes.subarray(0,16).equals(Buffer.from('SQLite format 3\0')))throw Error('Sauvegarde SQLite invalide');
+  closeVault();
+  try{const result=restoreEncryptedBackup(chosen.filePaths[0],current,password);openVault(password);return result}
+  catch(error){try{openVault(password)}catch{}throw error}
+ });
+ ipcMain.handle('backup:create',async(_,password)=>{access.requireAccess();if(typeof password!=='string'||password.length<12)throw Error('Mot de passe de sauvegarde requis');const chosen=await dialog.showSaveDialog({title:'Sauvegarde chiffrée de démonstration',defaultPath:'ImplantoPilot_Demo.ipv',filters:[{name:'Sauvegarde chiffrée',extensions:['ipv']}]});if(chosen.canceled||!chosen.filePath)return {canceled:true};if(fs.existsSync(chosen.filePath))throw Error('Choisissez un nouveau nom pour éviter tout écrasement');fs.writeFileSync(chosen.filePath,encrypt(db.serialize(),password),{flag:'wx',mode:0o600});return {valid:decrypt(fs.readFileSync(chosen.filePath),password).equals(db.serialize())}});
+ ipcMain.handle('demo:preview',()=>{access.requireAccess();return require('./demo-preview').preview()});
+ ipcMain.handle('demo:check',()=>{access.requireAccess();return require('./demo-check').check()});
+ ipcMain.handle('juxta:open',async()=>{access.requireAccess();const {ORIGIN,isAllowed}=require('./juxta-live');if(juxtaWindow&&!juxtaWindow.isDestroyed()){juxtaWindow.focus();return {message:'Fenetre Juxta ouverte'}}juxtaWindow=new BrowserWindow({width:1150,height:820,webPreferences:{partition:'persist:juxta-only',nodeIntegration:false,contextIsolation:true,sandbox:true}});juxtaWindow.webContents.setWindowOpenHandler(()=>({action:'deny'}));juxtaWindow.webContents.on('will-navigate',(event,url)=>{if(!isAllowed(url))event.preventDefault()});juxtaWindow.webContents.on('will-redirect',(event,url)=>{if(!isAllowed(url))event.preventDefault()});await juxtaWindow.loadURL(ORIGIN+'/GRV/');return {message:'Connectez-vous a Juxta dans la fenetre, puis cliquez sur Actualiser'}});
+ ipcMain.handle('juxta:refresh',async()=>{access.requireAccess();if(!juxtaWindow||juxtaWindow.isDestroyed()){return {message:'Ouvrez Juxta avec le bouton Connexion Juxta avant actualisation'};}const {readFromAuthenticatedWindow}=require('./juxta-live');const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const raw=await readFromAuthenticatedWindow(juxtaWindow,day);const rows=require('./juxta-normalize').normalize(raw);if(!rows.length)return {message:'Aucun rendez-vous retourne',state:state()};return {message:`Juxta : ${rows.length} rendez-vous lus et valides en apercu. Import reel bloque jusqu'a validation Windows et correspondance des champs.`,state:state()}});
+ ipcMain.handle('desmos:import-file',async()=>{access.requireAccess();const selected=await dialog.showOpenDialog({title:'Importer un export Desmos normalise (JSON)',properties:['openFile'],filters:[{name:'Exports Desmos',extensions:['json','csv']}]});if(selected.canceled||!selected.filePaths.length)return {message:'Import annule'};const fs=require('node:fs');const file=selected.filePaths[0];if(fs.statSync(file).size>5000000)throw Error('Fichier trop volumineux');const text=fs.readFileSync(file,'utf8');const rows=path.extname(file).toLowerCase()==='.csv'?require('./desmos-legacy-csv').normalizeLegacy(text):(()=>{const payload=JSON.parse(text);return Array.isArray(payload)?payload:payload?.rows})();if(!Array.isArray(rows))throw Error('Export Desmos non reconnu'); const result=require('./desmos-import').importRows(db,rows);vault.persist();return {message:`${result.created} rendez-vous ajoutes, ${result.updated} actualises`}});
+ ipcMain.handle('business:save',(_,kind,item)=>{access.requireAccess();const handlers={correspondent:business.saveCorrespondent,implant:business.saveImplant,quote:business.saveQuoteLine,review:business.reviewMissed};if(!Object.hasOwn(handlers,kind))throw Error('Type non autorisé');const id=handlers[kind](db,item);vault.persist();return {id}});
+ ipcMain.handle('clinical:save',(_,item)=>{access.requireAccess();const id=clinical.saveEvent(db,item);vault.persist();return {id}});
+ ipcMain.handle('state',()=>{access.requireAccess();return state()});ipcMain.handle('patient:save',(_,p)=>{access.requireAccess();if(!p||typeof p!=='object')throw Error('Données invalides');const name=cleanText(p.name,120),center=cleanText(p.center,60);if(!name||!centers.includes(center))throw Error('Nom et centre requis');const consultation=cleanText(p.consultation,10),implant_date=cleanText(p.implant_date,10),admin_date=cleanText(p.admin_date,10),prosthesis_date=cleanText(p.prosthesis_date,10);if(![consultation,implant_date,admin_date,prosthesis_date].every(validDate))throw Error('Date invalide');const quote=Number(p.quote||0);if(!Number.isFinite(quote)||quote<0||quote>1000000)throw Error('Montant invalide');const fields={name,center,phone:cleanText(p.phone,25),stage:cleanText(p.stage,40),consultation,quote,implant_date,admin_date,prosthesis_date,note:cleanText(p.note,2000)};if(p.id){const q=db.prepare('UPDATE patients SET name=@name,center=@center,phone=@phone,stage=@stage,consultation=@consultation,quote=@quote,implant_date=@implant_date,admin_date=@admin_date,prosthesis_date=@prosthesis_date,note=@note WHERE id=@id').run({...fields,id:p.id});if(!q.changes)throw Error('Patient introuvable')}else db.prepare('INSERT INTO patients (id,name,center,phone,stage,consultation,quote,implant_date,admin_date,prosthesis_date,note) VALUES (@id,@name,@center,@phone,@stage,@consultation,@quote,@implant_date,@admin_date,@prosthesis_date,@note)').run({...fields,id:crypto.randomUUID()});vault.persist();return state()});ipcMain.handle('appointment:save',(_,a)=>{access.requireAccess();if(!a||!validDate(a.date)||!a.date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time||''))throw Error('Date ou heure invalide');if(!db.prepare('SELECT id FROM patients WHERE id=?').get(a.patient_id))throw Error('Patient introuvable');const kind=cleanText(a.kind,80);if(!kind)throw Error('Type requis');db.prepare('INSERT INTO appointments (id,patient_id,date,time,kind,status) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(),a.patient_id,a.date,a.time,kind,'Prévu');vault.persist();return state()});ipcMain.handle('demo:refresh',()=>{access.requireAccess();return ({message:'Mode démonstration : aucune connexion Desmos, aucune donnée réelle importée.'})});}
+function createWindow(){const win=new BrowserWindow({width:1450,height:900,minWidth:900,minHeight:650,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});win.loadFile(path.join(__dirname,'index.html'));win.webContents.on('did-finish-load',()=>{win.webContents.setZoomFactor(1)});win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());}
+app.whenReady().then(()=>{try{init();register();createWindow()}catch(error){console.error('ImplantoPilot: échec du démarrage',error);app.quit();return}app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow()})}).catch(error=>{console.error('ImplantoPilot: initialisation impossible',error);app.quit()});app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});app.on('before-quit',()=>{if(vault)closeVault()});

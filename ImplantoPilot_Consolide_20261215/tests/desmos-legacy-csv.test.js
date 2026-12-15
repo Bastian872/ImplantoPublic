@@ -1,0 +1,3 @@
+'use strict';const test=require('node:test'),assert=require('node:assert/strict');const {normalizeLegacy,parseCsv}=require('../src/desmos-legacy-csv');
+test('CSV historique Desmos normalise',()=>{const s='Date;Heure;Centre;Nom complet;Téléphone;Type RDV;ID Patient Desmos;ID RDV Desmos;Annulé\n14/12/2026;09:00;Villeurbanne;Patient Fictif;0600000000;Consultation;P1;R1;False\n';const x=normalizeLegacy(s);assert.equal(x[0].date,'2026-12-14');assert.equal(x[0].external_id,'R1');assert.equal(x[0].name,'Patient Fictif')});
+test('CSV guillemets et colonnes incoherentes refuses',()=>{assert.equal(parseCsv('A;B\n"x;y";z')[0].A,'x;y');assert.throws(()=>parseCsv('A;B\nx'));assert.throws(()=>parseCsv('A;A\nx;y'))});
