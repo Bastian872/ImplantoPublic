@@ -98,12 +98,32 @@ function register(){
   const current=path.join(secureDir,'demo-encrypted.ipv');
   if(!fs.existsSync(current))throw Error('Coffre actif absent');
   decrypt(fs.readFileSync(current),password);
-  const chosen=await dialog.showOpenDialog({title:'Restaurer une sauvegarde chiffrée de démonstration',properties:['openFile'],filters:[{name:'Sauvegarde chiffrée',extensions:['ipv']}]});
+  /* IP_CHOIX_COPIES_V1 */
+  // Le coffre actif ne doit jamais etre choisi comme source.
+  // Le dialogue permet de choisir les anciennes copies, mais ne restaure rien sans confirmation.
+  const chosen=await dialog.showOpenDialog({
+    title:'Choisir une sauvegarde chiffree ou une ancienne copie (.ipv, .previous, .tmp, .bak)',
+    properties:['openFile'],
+    defaultPath:secureDir,
+    filters:[{name:'Copies chiffrees ImplantoPilot',extensions:['ipv','previous','tmp','bak']},{name:'Tous les fichiers',extensions:['*']}]
+  });
   if(chosen.canceled||!chosen.filePaths.length)return {canceled:true};
   if(path.resolve(chosen.filePaths[0])===path.resolve(current))throw Error('Choisissez une sauvegarde différente');
   // Validate the candidate before changing the active database.
   const bytes=decrypt(fs.readFileSync(chosen.filePaths[0]),password);
   if(!bytes.subarray(0,16).equals(Buffer.from('SQLite format 3\0')))throw Error('Sauvegarde SQLite invalide');
+  /* IP_CONFIRM_RESTORE_V1 */
+  const confirmation=await dialog.showMessageBox({
+    type:'warning',
+    title:'ImplantoPilot - confirmer la restauration',
+    message:'Remplacer le coffre actif par cette sauvegarde chiffree ?',
+    detail:'La restauration remplacera le coffre actif. Conservez une sauvegarde separee avant de confirmer.',
+    buttons:['Annuler','Confirmer la restauration'],
+    defaultId:0,
+    cancelId:0,
+    noLink:true
+  });
+  if(confirmation.response!==1)return {canceled:true};
   closeVault();
   try{const result=restoreEncryptedBackup(chosen.filePaths[0],current,password);openVault(password);return result}
   catch(error){try{openVault(password)}catch{}throw error}
