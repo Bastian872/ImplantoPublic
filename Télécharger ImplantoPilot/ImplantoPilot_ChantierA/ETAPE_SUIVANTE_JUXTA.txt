@@ -1,0 +1,4 @@
+Ajout du controle strict du format de reponse Juxta avant toute importation.
+Si le schema ne correspond pas exactement aux champs attendus, aucune donnee n'est importee.
+La connexion directe a une session Juxta n'est PAS activee. Le bouton Actualiser utilise toujours un fichier JSON local.
+Cette version est reservee aux donnees fictives. Ne pas remplacer la version deja validee.

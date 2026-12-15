@@ -1,0 +1,47 @@
+IMPLANTOPILOT - TEST RAPIDE (5 A 10 MINUTES)
+Version : prototype Juxta en lecture seule
+
+IMPORTANT
+- Utiliser une COPIE du prototype dans un dossier de test distinct.
+- Ne jamais utiliser de vrai nom, numero, dossier patient ni rendez-vous clinique.
+- Ne pas creer de rendez-vous fictif dans Juxta/Desmos de production.
+- Le fichier TEST_RDV_FICTIFS.json joint sert de jeu de donnees, PAS de reponse reelle Juxta.
+- Le bouton Actualiser du prototype est en lecture seule : il ne doit pas creer de fiche.
+
+TEST 1 - DEMARRAGE (2 minutes)
+1. Sur le PC Windows de test, lancer la copie d'ImplantoPilot deja installee et fonctionnelle.
+2. Debloquer l'application avec le mot de passe de TEST.
+3. Verifier que le tableau de bord et les boutons Connexion Juxta / Actualiser sont visibles.
+Attendu : aucune erreur, aucune modification des donnees.
+
+TEST 2 - SANS CONNEXION (1 minute)
+1. Cliquer sur Actualiser SANS ouvrir Connexion Juxta.
+Attendu : message demandant d'ouvrir Juxta ; aucun import, aucun telechargement.
+
+TEST 3 - DONNEES FICTIVES (2 minutes)
+1. Ouvrir TEST_RDV_FICTIFS.json dans un editeur de texte.
+2. Verifier 3 rendez-vous fictifs, un par centre, avec des identifiants distincts.
+3. Lancer le test technique local du projet avec npm test, uniquement si Node.js est deja installe.
+Attendu : tests automatises reussis. Le fichier JSON n'est PAS charge par Actualiser.
+
+TEST 4 - CONNEXION (OPTIONNEL, 2 minutes)
+1. Cliquer sur Connexion Juxta.
+2. Verifier seulement que la fenetre Juxta s'ouvre.
+3. NE PAS cliquer sur Actualiser dans une session contenant des patients reels pour ce protocole fictif.
+Attendu : fenetre ouverte ; aucun fichier telecharge.
+
+RESULTAT A NOTER
+[ ] Test 1 OK   [ ] Test 2 OK   [ ] Test 3 OK   [ ] Test 4 OK/non effectue
+Message d'erreur exact (si besoin) : __________________________
+
+CRITERES D'ARRET
+- Un vrai patient apparait dans un export de test.
+- Un fichier se telecharge en boucle.
+- Une fiche patient est ajoutee ou modifiee sans action explicite.
+- Une erreur de connexion ou de format survient.
+
+CE QUE CE PROTOCOLE NE VALIDE PAS
+- Le format JSON reel renvoye par ReadAll.
+- La synchronisation multi-centres de bout en bout.
+- La compatibilite avec une session Juxta authentifiee.
+- La securite et l'aptitude a l'usage clinique.

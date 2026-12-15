@@ -1,0 +1,3 @@
+Prototype de connexion directe ajoute : ouvrir une fenetre Juxta distincte via openJuxta(), puis refresh() execute ReadAll dans cette fenetre authentifiee, sans exporter les cookies. Aucun fichier telecharge.
+IMPORTANT : la reponse JSON brute Juxta n'a pas ete validee. Le convertisseur strict refusera toute structure differente du format normalise. La session Chrome existante n'est PAS partagee avec Electron. Le bouton existant n'ouvre pas automatiquement la fenetre de connexion et aucune utilisation patient n'est autorisee.
+Le centre est provisoirement fixe a Villeurbanne pour le prototype, ce qui interdit tout usage reel multi-centres. Version de developpement uniquement.

@@ -1,0 +1,5 @@
+[
+  {"external_id":"TEST-RDV-001","patient_external_id":"TEST-PAT-001","name":"Patient Fictif Alpha","center":"Villeurbanne","phone":"","date":"2026-12-14","time":"09:00","kind":"Consultation","status":"Prévu"},
+  {"external_id":"TEST-RDV-002","patient_external_id":"TEST-PAT-002","name":"Patient Fictif Beta","center":"Lyon Lumières","phone":"","date":"2026-12-15","time":"10:30","kind":"Consultation","status":"Prévu"},
+  {"external_id":"TEST-RDV-003","patient_external_id":"TEST-PAT-003","name":"Patient Fictif Gamma","center":"Lyon Gambetta","phone":"","date":"2026-12-16","time":"14:00","kind":"Contrôle","status":"Prévu"}
+]

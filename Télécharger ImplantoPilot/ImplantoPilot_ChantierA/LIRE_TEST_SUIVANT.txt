@@ -1,0 +1,8 @@
+ETAPE SUIVANTE - TEST 4 SANS DONNEES REELLES
+1. Conserver l'ancien dossier fonctionnel, ne rien ecraser.
+2. Extraire ce ZIP dans un nouveau dossier.
+3. Dans le dossier ImplantoPilot_ChantierA, lancer npm install puis npx electron-rebuild -f -w better-sqlite3 si necessaire, puis npm start.
+4. Dans l'application de demonstration, cliquer sur Tester les 3 patients fictifs.
+5. Attendu : Test fictif OK : 3 rendez-vous, 3 centres. Aucune donnee modifiee.
+Ce bouton lit le fichier JSON fictif local. Il ne se connecte pas a Juxta, n'importe rien et ne modifie aucun dossier.
+La validation de la vraie reponse Juxta reste a faire dans un environnement de test autorise, sans donnees de patients reels.

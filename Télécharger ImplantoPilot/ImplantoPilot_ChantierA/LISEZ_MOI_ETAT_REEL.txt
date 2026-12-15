@@ -1,0 +1,5 @@
+VERSION DE DEVELOPPEMENT, DONNEES FICTIVES UNIQUEMENT.
+Le bouton Actualiser importe un JSON normalise local. Il ne contacte PAS Juxta.
+Les modules juxta-bridge et juxta-normalize sont des composants de preparation, pas une synchronisation reelle.
+La structure reelle de la reponse Juxta et la session authentifiee restent non verifiees.
+Ne pas installer sur les postes de soin ni importer de donnees patients.

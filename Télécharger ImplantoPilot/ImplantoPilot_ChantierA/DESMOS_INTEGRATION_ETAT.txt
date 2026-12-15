@@ -1,0 +1,1 @@
+Le bouton Actualiser ouvre un export JSON normalise, importe les rendez-vous dans la base chiffree et recalcule l affichage. Aucun appel Juxta direct. Donnees fictives uniquement. Ne pas remplacer l installation existante.

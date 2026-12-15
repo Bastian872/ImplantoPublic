@@ -1,0 +1,1 @@
+Connexion Juxta accessible par bouton distinct. Actualiser utilise la fenetre Juxta authentifiee, sans fichier. Les centres sont lus sur chaque rendez-vous; en leur absence, import refuse. Reponse JSON Juxta reelle non connue: l import est refuse tant que le format ne correspond pas. Aucune validation clinique ni Windows reelle. Ne pas utiliser avec des donnees patients.

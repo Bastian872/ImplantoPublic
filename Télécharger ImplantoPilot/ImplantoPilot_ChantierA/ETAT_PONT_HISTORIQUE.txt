@@ -1,0 +1,1 @@
+Le bouton Actualiser accepte maintenant le CSV historique Import_Desmos.csv ainsi que le JSON normalise. Les deux utilisent le meme moteur de dedoublonnage. Aucun appel direct au navigateur Juxta. A valider avec des donnees fictives uniquement.

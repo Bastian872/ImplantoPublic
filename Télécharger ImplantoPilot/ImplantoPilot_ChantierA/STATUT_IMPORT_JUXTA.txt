@@ -1,0 +1,1 @@
+PROTOTYPE EN LECTURE SEULE. Connexion Juxta par fenetre separee; bouton Actualiser lit et valide un format explicite, mais ne modifie pas la base. Le format reel de ReadAll n est pas confirme et la validation Windows manque. Aucun patient reel ne doit etre importe.

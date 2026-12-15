@@ -1,0 +1,7 @@
+VERSION DE DEVELOPPEMENT - DONNEES FICTIVES UNIQUEMENT.
+Modules inclus : patients, implants, devis, correspondants, agenda, alertes, sauvegarde/restauration.
+13 tests automatises reussis. Aucun test complet de cette livraison sur Windows.
+Desmos/Juxta : aucune connexion reelle implementee. Ne pas considerer Actualiser comme une synchronisation.
+Transfert sur un deuxieme PC et securite de production non valides.
+Le fichier ZIP contient le code source, pas un installateur Windows autonome.
+Ne pas remplacer l'installation deja validee et ne pas importer de donnees de patients.

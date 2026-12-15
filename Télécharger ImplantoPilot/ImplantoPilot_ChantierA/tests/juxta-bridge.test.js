@@ -1,0 +1,1 @@
+'use strict';const test=require('node:test'),assert=require('node:assert/strict');const {requestForDay}=require('../src/juxta-bridge');test('requete historique Juxta preparee sans reseau',()=>{const x=requestForDay('2026-12-14',1362);assert.equal(x.endpoint,'/api/Grv/Event/ReadAll');assert.deepEqual(x.body.users,[1362]);assert.throws(()=>requestForDay('invalid',1362))});

@@ -1,0 +1,4 @@
+Requete historique Juxta preparee dans src/juxta-bridge.js a partir des traces de la methode Excel.
+Le pont ne fait volontairement aucun appel reseau : format de reponse, session et autorisation d'acces applicatif non verifies.
+Le bouton Actualiser continue l'import local JSON normalise, PAS la synchronisation directe.
+Aucune donnee patient reelle. Ne pas remplacer la version validee.

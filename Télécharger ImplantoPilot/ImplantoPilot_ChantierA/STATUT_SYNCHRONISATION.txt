@@ -1,0 +1,4 @@
+Pipeline complet sur reponse NORMALISEE : verification de format, rapprochement par ID, import transactionnel, affichage possible via state() existant.
+Pas de synchronisation directe en production : la session Juxta et la structure de sa reponse authentifiee ne sont pas accessibles ici. Aucun appel au serveur reel n'a ete effectue.
+Le bouton Actualiser ouvre encore un fichier local. Aucune fausse promesse de synchronisation.
+Ne pas utiliser de donnees reelles ni remplacer l'installation validee.

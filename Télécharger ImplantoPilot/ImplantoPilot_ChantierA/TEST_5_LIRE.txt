@@ -1,0 +1,7 @@
+TEST 5 - SIMULATION LOCALE SANS ECRITURE
+1. Extraire ce ZIP dans un nouveau dossier, sans ecraser la version validee.
+2. Installer les dependances puis reconstruire better-sqlite3 pour Electron si necessaire.
+3. Demarrer avec npm start.
+4. Cliquer sur 'Simuler import et doublons'.
+Attendu : 'Simulation OK : 3 rendez-vous uniques, 3 doublons reconnus, 3 patients fictifs. Aucun enregistrement.'
+Ce test simule uniquement la reconnaissance des identifiants en memoire; il ne teste PAS une transaction SQLite ni une reponse Juxta reelle. Aucune connexion ni donnees reelles.
