@@ -27,6 +27,13 @@ function openVault(password){
     vault = openEncryptedDatabase(Database, file, password);
     db = vault.db;
   } catch (openError) {
+  /* IP_DIAGNOSTIC_ERREUR_TECHNIQUE_V3 */
+  const technicalFailure = /NODE_MODULE_VERSION|ERR_DLOPEN_FAILED|better-sqlite3|different Node\.js version|MODULE_NOT_FOUND|Cannot find module|not a valid Win32 application/i.test(String(openError && (openError.stack || openError.message || openError)));
+  if(technicalFailure){
+    dialog.showMessageBoxSync({type:'error',title:'ImplantoPilot - composant technique',message:'Un composant de l application ne peut pas etre charge. Cela ne prouve pas que le coffre chiffre est endommage. Ne restaurez pas de sauvegarde pour cette erreur.',buttons:['Fermer'],noLink:true});
+    throw openError;
+  }
+
 
     let message =
       'Impossible d ouvrir le coffre chiffre. ' +
