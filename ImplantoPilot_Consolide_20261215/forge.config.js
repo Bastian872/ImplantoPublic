@@ -20,3 +20,12 @@ module.exports = {
     }
   ]
 };
+
+
+// IP_EXCLURE_SAUVEGARDES_PACKAGE_V1
+module.exports.packagerConfig = module.exports.packagerConfig || {};
+const ipPreviousIgnore = module.exports.packagerConfig.ignore;
+const ipBackupIgnore = /\.bak$/i;
+module.exports.packagerConfig.ignore = Array.isArray(ipPreviousIgnore)
+  ? [...ipPreviousIgnore, ipBackupIgnore]
+  : ipPreviousIgnore ? [ipPreviousIgnore, ipBackupIgnore] : [ipBackupIgnore];
