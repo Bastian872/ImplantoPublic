@@ -7,6 +7,23 @@ function restoreEncryptedBackup(backup,destination,password){
  const payload=fs.readFileSync(backup);
  const plain=decrypt(payload,password);
  if(!plain.subarray(0,16).equals(Buffer.from('SQLite format 3\0')))throw Error('Base SQLite invalide');
+ /* IP_SQLITE_INTEGRITY_V1 */
+ // Validation SQLite en memoire : aucune base dechiffree ecrite sur disque.
+ let inspection;
+ try {
+  const Database=require('better-sqlite3');
+  inspection=new Database(plain);
+  const rows=inspection.pragma('integrity_check');
+  if(!Array.isArray(rows)||rows.length!==1||Object.values(rows[0])[0]!=='ok'){
+   throw Error('Sauvegarde refusee : controle integrite SQLite non conforme');
+  }
+ } catch(error) {
+  if(error.message&&error.message.startsWith('Sauvegarde refusee :'))throw error;
+  throw Error('Sauvegarde refusee : verification SQLite impossible ('+error.message+')');
+ } finally {
+  if(inspection)inspection.close();
+ }
+
  const tmp=destination+'.restore-tmp',previous=destination+'.before-restore';
  if(fs.existsSync(tmp)||fs.existsSync(previous))throw Error('Restauration précédente à examiner');
  let fd;
