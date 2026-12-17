@@ -1,0 +1,24 @@
+IMPLANTOPILOT - CONTROLE VIRTUEL DU PAQUET TRANSPORTABLE
+
+Perimetre : lecture du script IMPLANTOPILOT_CREER_PAQUET_TRANSPORTABLE.ps1 et analyse des deux lanceurs CMD qu'il genere.
+
+RESULTATS STATIQUES (7/7)
+OK - Le lanceur utilise un chemin relatif au dossier du paquet.
+OK - Le profil est place dans Documents de l'utilisateur Windows.
+OK - Le lancement exige le marqueur .implantopilot-test-isole.
+OK - L'initialisation refuse de remplacer un profil preexistant.
+OK - La creation du paquet recherche les extensions .ipv, .sqlite et .db et les fichiers sensibles nommes.
+OK - La copie signale une erreur Robocopy de code 8 ou superieur.
+OK - Le script ne contient pas de commande de publication GitHub.
+
+LIMITES
+- Analyse statique seulement, aucun test Windows/Electron sur ordinateur virtuel.
+- Le paquet binaire Windows n'est pas present dans cet environnement.
+- L'isolation effective du profil dans Electron ne peut etre deduite du seul lanceur.
+- Les exclusions par noms et extensions ne certifient pas l'absence de toutes donnees sensibles.
+- Pas de validation sur un deuxieme PC Windows, pas de certification pour donnees patients reelles.
+
+ETAT
+- L'utilisateur a confirme l'ouverture du tableau de bord du paquet transportable sur son PC.
+- Aucune installation, coffre ni base n'a ete modifiee par ce controle.
+- Usage de donnees fictives uniquement.
