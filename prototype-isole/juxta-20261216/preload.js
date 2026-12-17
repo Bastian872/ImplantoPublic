@@ -10,3 +10,6 @@ ipDemoElectron.contextBridge.exposeInMainWorld('ipJuxtaDemo',{run:()=>ipDemoElec
 
 // IP_QUALIFICATIONS_PERSISTANTES_V1
 contextBridge.exposeInMainWorld('ipQualifications',{list:()=>ipcRenderer.invoke('ip:qualifications:list'),save:(item)=>ipcRenderer.invoke('ip:qualifications:save',item)});
+
+// IP_ALERTES_PARCOURS_V1
+contextBridge.exposeInMainWorld('ipParcoursAlerts',{list:()=>ipcRenderer.invoke('ip:parcours:alerts')});
