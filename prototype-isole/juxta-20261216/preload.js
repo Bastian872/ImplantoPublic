@@ -2,6 +2,11 @@
 
 // IP_JUXTA_SUIVI_V1
 contextBridge.exposeInMainWorld('ipJuxtaDaily',{history:()=>ipcRenderer.invoke('juxta:daily-demo-history')});
+// IP_JUXTA_QUALIFICATION_PREVIEW_V1
+contextBridge.exposeInMainWorld('ipJuxtaQualification',{preview:data=>ipcRenderer.invoke('juxta:qualification-preview',data)});
 // IP_JUXTA_DEMO_UI_V1: passerelle limitee au test fictif
 const ipDemoElectron=require('electron');
 ipDemoElectron.contextBridge.exposeInMainWorld('ipJuxtaDemo',{run:()=>ipDemoElectron.ipcRenderer.invoke('juxta:demo-import')});
+
+// IP_QUALIFICATIONS_PERSISTANTES_V1
+contextBridge.exposeInMainWorld('ipQualifications',{list:()=>ipcRenderer.invoke('ip:qualifications:list'),save:(item)=>ipcRenderer.invoke('ip:qualifications:save',item)});
