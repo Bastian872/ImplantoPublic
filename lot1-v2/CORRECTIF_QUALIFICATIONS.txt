@@ -1,0 +1,9 @@
+Correctif appliqué dans la copie Windows LOT1 V2 (non testé de bout en bout sous Electron) :
+
+Avant :
+ipcMain.handle('ip:qualifications:list',()=>{access.requireAccess();
+
+Après :
+ipcMain.handle('ip:qualifications:list',()=>{if(!access.status().unlocked)return [];access.requireAccess();
+
+Le reste du handler n'est pas modifié. La vérification de syntaxe Node a réussi sous Windows.
